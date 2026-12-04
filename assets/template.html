@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{PAGE_TITLE}}</title>
+<style>
+/* 判断カード (decision-card)。1 枚で完結するページ。外部の読み込みはしない */
+:root {
+  --ground: #f5f6f8; --surface: #ffffff; --sunk: #eef1f4; --line: #d9dee4; --line-strong: #8c959f;
+  --ink: #1f2328; --ink-soft: #59636e; --accent: #2f6fdb; --accent-ink: #1f56b3; --accent-tint: #e3edfc; --on-accent: #ffffff;
+  --ok: #1f883d; --warn: #b26b00; --warn-tint: #fff4d6; --stop: #cf222e;
+  --shadow: 0 1px 2px rgba(31,35,40,0.05), 0 8px 24px rgba(31,35,40,0.06);
+  --font: system-ui, -apple-system, "Segoe UI", "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic UI", Meiryo, sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --ground: #0f1216; --surface: #171b21; --sunk: #20252c; --line: #303741; --line-strong: #6e7781;
+    --ink: #e6eaef; --ink-soft: #a3acb7; --accent: #6ea2f5; --accent-ink: #9cc0fa; --accent-tint: #1b2f52; --on-accent: #0b1220;
+    --ok: #4ac26b; --warn: #e3a62f; --warn-tint: #3a2f14; --stop: #f47067;
+    --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 10px 26px rgba(0,0,0,0.3);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --ground: #0f1216; --surface: #171b21; --sunk: #20252c; --line: #303741; --line-strong: #6e7781;
+  --ink: #e6eaef; --ink-soft: #a3acb7; --accent: #6ea2f5; --accent-ink: #9cc0fa; --accent-tint: #1b2f52; --on-accent: #0b1220;
+  --ok: #4ac26b; --warn: #e3a62f; --warn-tint: #3a2f14; --stop: #f47067;
+  --shadow: 0 1px 2px rgba(0,0,0,0.35), 0 10px 26px rgba(0,0,0,0.3);
+  color-scheme: dark;
+}
+[hidden] { display: none !important; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--ground); color: var(--ink); font-family: var(--font); font-size: 15px; line-height: 1.75; }
+.wrap { max-width: 640px; margin: 0 auto; padding: 24px max(16px, env(safe-area-inset-right, 0px)) 48px max(16px, env(safe-area-inset-left, 0px)); }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 24px; display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 420px) { .card { padding: 18px; border-radius: 14px; } }
+.card p { margin: 0; }
+.head { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.tag { border-radius: 999px; padding: 2px 11px; font-size: 12.5px; font-weight: 700; background: var(--accent-tint); color: var(--accent-ink); }
+.ctx { font-size: 12.5px; color: var(--ink-soft); }
+h1 { margin: 0; font-size: 21px; line-height: 1.45; text-wrap: balance; overflow-wrap: anywhere; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.chip { border: 1.5px solid var(--line); background: var(--surface); border-radius: 999px; font-size: 13px; font-weight: 700; padding: 4px 12px; cursor: pointer; min-height: 36px; }
+.chip[aria-current="step"] { background: var(--accent-tint); border-color: var(--accent); color: var(--accent-ink); }
+.step { display: flex; flex-direction: column; gap: 10px; }
+.step-t { font-weight: 700; font-size: 15px; }
+.card:not(.all-mode) .step-t { display: none; }   /* 一歩ずつのときは札が見出しの代わり */
+.card.all-mode .step + .step { border-top: 1.5px dashed var(--line); padding-top: 14px; }
+.sec { display: flex; flex-direction: column; gap: 2px; }
+.sec-k { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); }
+.text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.nav { display: flex; justify-content: space-between; gap: 8px; }
+.btn { border: 1.5px solid var(--line); background: var(--sunk); border-radius: 999px; padding: 8px 18px; min-height: 44px; font-weight: 700; cursor: pointer; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+.all { align-self: flex-end; border: 0; background: transparent; color: var(--ink-soft); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* 図 */
+.fig { margin: 0; display: flex; flex-direction: column; gap: 6px; }
+.fig svg { display: block; width: 100%; height: auto; background: var(--sunk); border-radius: 12px; }
+.fig figcaption { font-weight: 700; font-size: 14px; }
+.f-box { fill: var(--surface); stroke: var(--line-strong); stroke-width: 1.25; }
+.f-box.focus { fill: var(--accent-tint); stroke: var(--accent); stroke-width: 2.5; }
+.f-label { fill: var(--ink); font-family: var(--font); font-weight: 700; }
+.f-line { fill: none; stroke: var(--ink-soft); stroke-width: 2; }
+.f-head { fill: var(--ink-soft); }
+.f-alabel { fill: var(--ink-soft); font-family: var(--font); font-size: 12px; font-weight: 700; paint-order: stroke; stroke: var(--sunk); stroke-width: 3px; }
+.f-mark.ok circle { fill: var(--ok); } .f-mark.warn circle { fill: var(--warn); } .f-mark.ng circle { fill: var(--stop); }
+.f-mark text { fill: var(--surface); font-weight: 700; font-size: 14px; }
+.f-in { animation: f-in .45s ease both; animation-delay: var(--d, 0s); transform-box: fill-box; transform-origin: center; }
+.f-draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: f-draw .6s ease forwards; animation-delay: var(--d, 0s); }
+@keyframes f-in { from { opacity: 0; transform: translateY(6px) scale(.96); } to { opacity: 1; transform: none; } }
+@keyframes f-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .f-in, .f-draw { animation: none; } .f-draw { stroke-dashoffset: 0; } }
+/* 検討した案 */
+.alts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.alt { border: 1px solid var(--line); border-radius: 12px; padding: 8px 14px; display: flex; flex-direction: column; gap: 2px; }
+.alt.pick { border-color: var(--accent); }
+.alt-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.alt-name { font-weight: 700; }
+.badge { font-size: 11.5px; font-weight: 700; padding: 1px 8px; border-radius: 999px; background: var(--accent); color: var(--on-accent); }
+.badge.off { background: var(--sunk); color: var(--ink-soft); }
+.alt-row { font-size: 13.5px; color: var(--ink-soft); line-height: 1.6; overflow-wrap: anywhere; }
+.alt-row.fut { color: var(--ink); }
+.list { margin: 0; padding-left: 1.2em; }
+/* 成果物 */
+.delivs { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.link { border: 0; background: transparent; padding: 0; color: var(--accent-ink); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 32px; text-align: left; }
+.box { background: var(--sunk); border-radius: 12px; padding: 12px 16px; margin-top: 6px; }
+.box img { display: block; max-width: 100%; height: auto; border-radius: 10px; }
+/* 決めてほしいこと */
+.q { font-size: 17px; font-weight: 700; line-height: 1.55; }
+.why { font-size: 14px; color: var(--ink-soft); }
+.weak { background: var(--warn-tint); border-left: 3px solid var(--warn); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+.weak b { color: var(--ink); }
+.choices { display: flex; flex-direction: column; gap: 8px; }
+.choice { text-align: left; border: 1.5px solid var(--line); background: var(--surface); border-radius: 12px; padding: 10px 16px; cursor: pointer; display: flex; flex-direction: column; gap: 2px; width: 100%; }
+.choice.rec { border-color: var(--accent); background: var(--accent-tint); }
+.choice[aria-pressed="true"] { outline: 3px solid var(--accent); outline-offset: 2px; }
+.c-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.c-label { font-weight: 700; font-size: 16px; }
+.c-note { font-size: 13.5px; color: var(--ink-soft); line-height: 1.6; }
+.reply { background: var(--sunk); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; }
+.reply textarea { font: inherit; width: 100%; min-height: 56px; border-radius: 8px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); padding: 8px 12px; }
+.reply pre { margin: 0; white-space: pre-wrap; font: inherit; font-size: 14px; }
+.note { font-size: 12.5px; color: var(--ink-soft); }
+.author { font-size: 11.5px; color: var(--ink-soft); text-align: right; }
+</style>
+</head>
+<body>
+<div class="wrap"><main class="card" id="card" aria-live="polite"><p class="note">カードを読み込んでいます…</p></main></div>
+<script type="application/json" id="card-data">{{CARD_JSON}}</script>
+<script>
+"use strict";
+/* 文字はすべて textNode / textContent で入れる (innerHTML は使わない)。リンクは https:// だけ、画像は data:image/ だけ */
+(function () {
+  var card = JSON.parse(document.getElementById("card-data").textContent);
+  var SAFE_URL = /^https:\/\/[^\s"'<>`\\\u0000-\u001f\u007f]+$/;
+  var SAFE_IMG = /^data:image\/(png|jpeg|gif|webp);base64,[A-Za-z0-9+\/=]+$/;
+  var SVGNS = "http://www.w3.org/2000/svg";
+  var reduced = false;
+  try { reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
+  function h(tag, cls) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    for (var i = 2; i < arguments.length; i++) add(e, arguments[i]);
+    return e;
+  }
+  function add(e, k) {
+    if (k == null || k === false || k === "") return;
+    if (Array.isArray(k)) { k.forEach(function (x) { add(e, x); }); return; }
+    e.appendChild(k.nodeType ? k : document.createTextNode(String(k)));
+  }
+  function sv(tag, attrs) { var e = document.createElementNS(SVGNS, tag); Object.keys(attrs || {}).forEach(function (k) { e.setAttribute(k, String(attrs[k])); }); return e; }
+  function sec(k, v) { return v ? h("div", "sec", h("span", "sec-k", k), h("div", "text", v)) : null; }
+  var choices = card.choices || [];
+  var report = card.kind === "report";   // 報告: おすすめを出さない
+  var rec = report ? null : (choices[0] || null);
+
+  /* 図: 箱を左から右に。隣は直線、離れた箱は上を回る弧 (弧の数だけ上に余白を足す)。往復は上下にずらす */
+  var figSeq = 0;
+  function figure(s) {
+    if (!s) return null;
+    var id = "f" + (++figSeq);
+    var n = s.boxes.length, G = n >= 4 ? 24 : 34, W = 440, BH = 60;
+    var arcs = s.arrows.filter(function (a) { return Math.abs(a.to - a.from) > 1; }).length;
+    var TOP = Math.max(54, 38 + 16 * (arcs - 1)), H = TOP + BH + 36;
+    var w = Math.min(150, (W - 24 - (n - 1) * G) / n), x0 = (W - (n * w + (n - 1) * G)) / 2;
+    var fs = n >= 4 ? 13.5 : 15;
+    var xs = s.boxes.map(function (_, k) { return x0 + k * (w + G); });
+    var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, role: "img" });
+    svg.setAttribute("aria-label", s.caption);
+    var defs = sv("defs"), mk = sv("marker", { id: id + "h", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto-start-reverse" });
+    mk.appendChild(sv("path", { d: "M0,0 L10,5 L0,10 z", "class": "f-head" })); defs.appendChild(mk); svg.appendChild(defs);
+    function delay(el, d) { if (!reduced) el.style.setProperty("--d", d + "s"); return el; }
+    s.boxes.forEach(function (label, k) {
+      var g = delay(sv("g", { "class": "f-in" }), k * 0.18);
+      g.appendChild(sv("rect", { x: xs[k], y: TOP, width: w, height: BH, rx: 10, "class": "f-box" + (s.focus === k ? " focus" : "") }));
+      var per = Math.max(3, Math.floor((w - 14) / fs)), lines = [], chars = Array.from(label);   // 文字の単位で切る (サロゲートペアを割らない)
+      for (var c = 0; c < chars.length && lines.length < 2; c += per) lines.push(chars.slice(c, c + per).join(""));
+      lines.forEach(function (ln, li) {
+        var t = sv("text", { x: xs[k] + w / 2, y: TOP + BH / 2 + (li - (lines.length - 1) / 2) * (fs + 3) + fs * 0.36, "text-anchor": "middle", "class": "f-label", "font-size": fs });
+        t.textContent = ln; g.appendChild(t);
+      });
+      svg.appendChild(g);
+    });
+    var pairs = {};
+    s.arrows.forEach(function (a) { pairs[a.from + ">" + a.to] = true; });
+    var arcRank = s.arrows.map(function (a, i) { return { i: i, span: Math.abs(a.to - a.from) }; }).filter(function (x) { return x.span > 1; })
+      .sort(function (a, b) { return a.span - b.span || a.i - b.i; }).map(function (x) { return x.i; });
+    s.arrows.forEach(function (a, ai) {
+      var d, lx, ly;
+      if (Math.abs(a.to - a.from) === 1) {
+        var fwd = a.to > a.from, both = pairs[a.to + ">" + a.from], y = TOP + BH / 2 + (both ? (fwd ? -6 : 6) : 0);
+        var xa = fwd ? xs[a.from] + w + 3 : xs[a.from] - 3, xb = fwd ? xs[a.to] - 5 : xs[a.to] + w + 5;
+        d = "M" + xa + "," + y + " L" + xb + "," + y;
+        lx = (xa + xb) / 2; ly = (both && !fwd) ? TOP + BH + 16 : TOP - 10;
+      } else {
+        var lvl = arcRank.indexOf(ai), top = TOP - 22 - 16 * lvl;
+        var ca = xs[a.from] + w / 2, cb = xs[a.to] + w / 2, cy = 2 * top - (TOP - 3);
+        d = "M" + ca + "," + (TOP - 2) + " Q" + ((ca + cb) / 2) + "," + cy + " " + cb + "," + (TOP - 4);
+        lx = (ca + cb) / 2; ly = top - 4;
+      }
+      svg.appendChild(delay(sv("path", { d: d, "class": "f-line f-draw", pathLength: 1, "marker-end": "url(#" + id + "h)" }), 0.3 + ai * 0.25));
+      if (a.label) { var t = delay(sv("text", { x: lx, y: ly, "text-anchor": "middle", "class": "f-alabel f-in" }), 0.45 + ai * 0.25); t.textContent = a.label; svg.appendChild(t); }
+    });
+    (s.marks || []).forEach(function (m, mi) {
+      var mg = delay(sv("g", { "class": "f-mark f-in " + m.type }), 0.2 + n * 0.18 + mi * 0.1);
+      mg.appendChild(sv("circle", { cx: xs[m.box] + w - 4, cy: TOP + 4, r: 12 }));
+      var gt = sv("text", { x: xs[m.box] + w - 4, y: TOP + 9, "text-anchor": "middle" }); gt.textContent = { ok: "✓", warn: "!", ng: "×" }[m.type];
+      mg.appendChild(gt); svg.appendChild(mg);
+    });
+    return h("figure", "fig", svg, h("figcaption", null, s.caption));
+  }
+
+  function alts() {
+    var A = card.alternatives || [];
+    if (!A.length) return null;
+    var picked = !report && A.some(function (a) { return a.pick; });
+    return h("ul", "alts", A.map(function (a) {
+      return h("li", "alt" + (a.pick && !report ? " pick" : ""),
+        h("div", "alt-top", h("span", "alt-name", a.name), picked ? h("span", "badge" + (a.pick ? "" : " off"), a.pick ? "おすすめ" : "見送り") : null),
+        a.good ? h("p", "alt-row", "よい点: " + a.good) : null, a.bad ? h("p", "alt-row", "気になる点: " + a.bad) : null,
+        a.future ? h("p", "alt-row fut", "選んだ先: " + a.future) : null);
+    }));
+  }
+  function list(items) { return items && items.length ? h("ul", "list", items.map(function (r) { return h("li", null, r); })) : null; }
+  function deliverable(d) {
+    var li = h("li");
+    if (d.url) {
+      if (SAFE_URL.test(d.url)) { var a = h("a", "link", d.label + " ↗"); a.setAttribute("href", d.url); a.setAttribute("target", "_blank"); a.setAttribute("rel", "noopener noreferrer"); li.appendChild(a); }
+      else li.appendChild(h("span", null, d.label));
+      return li;
+    }
+    var box = h("div", "box"); box.hidden = true;
+    var b = h("button", "link", "開く: " + d.label); b.type = "button"; b.setAttribute("aria-expanded", "false");
+    var filled = false;
+    b.addEventListener("click", function () {
+      box.hidden = !box.hidden; b.setAttribute("aria-expanded", String(!box.hidden));
+      b.textContent = (box.hidden ? "開く: " : "閉じる: ") + d.label;
+      if (filled || box.hidden) return;
+      filled = true;
+      if (d.image && SAFE_IMG.test(d.image)) { var img = h("img"); img.setAttribute("alt", d.label); img.setAttribute("src", d.image); box.appendChild(img); }
+      else box.appendChild(h("div", "text", d.text || ""));
+    });
+    li.appendChild(b); li.appendChild(box);
+    return li;
+  }
+
+  var slides = card.slides || [];
+  var steps = [
+    { t: "何の件？", n: [figure(slides[0]), h("p", "text", card.background), sec("ここまでのあらすじ", card.synopsis)] },
+    { t: card.creative ? "決めること" : "困っていること", n: [figure(slides[1]), h("p", "text", card.problem)] },
+    { t: "検討した案と根拠", n: [figure(slides[2]), alts(), card.rationale && card.rationale.length ? h("div", "sec", h("span", "sec-k", "根拠"), list(card.rationale)) : null],
+      skip: !(card.alternatives || []).length && !(card.rationale || []).length },
+    { t: (card.deliverables || []).length ? "成果物" : "やること", n: [figure(slides[3]), h("p", "text", card.plan), sec("この先の見通し", card.outlook),
+      (card.deliverables || []).length ? h("ul", "delivs", card.deliverables.map(deliverable)) : null] },
+    { t: "決めてほしいこと", n: [] }
+  ];
+
+  /* 5: 問い → おすすめの理由 → 弱いところ (ボタンのすぐ上) → 選択肢 → 返事 */
+  var reply = h("div", "reply"); reply.hidden = true;
+  var picked = null;
+  var memo = h("textarea"); memo.setAttribute("aria-label", "補足 (書かなくてもかまいません)"); memo.placeholder = "補足 (書かなくてもかまいません)";
+  var out = h("pre"), copy = h("button", "btn primary", "返事をコピー"), copied = h("p", "note");
+  copy.type = "button";
+  function replyText() { return "【判断】" + card.title + "\n→ " + (picked ? picked.label : "") + (memo.value.trim() ? "\n補足: " + memo.value.trim() : ""); }
+  memo.addEventListener("input", function () { out.textContent = replyText(); });
+  copy.addEventListener("click", function () {
+    var text = replyText();
+    function done(ok) { copied.textContent = ok ? "コピーしました。依頼した相手 (AI) に貼り付けてください。" : "コピーできませんでした。上の文を選んでコピーしてください。"; }
+    try { navigator.clipboard.writeText(text).then(function () { done(true); }, function () { done(false); }); } catch (e) { done(false); }
+  });
+  reply.appendChild(h("p", "sec-k", "返事 (この文を、依頼した相手に返します)"));
+  reply.appendChild(out); reply.appendChild(memo); reply.appendChild(copy); reply.appendChild(copied);
+  var btns = h("div", "choices");
+  choices.forEach(function (c, i) {
+    var b = h("button", "choice" + (i === 0 && !report ? " rec" : ""), h("span", "c-top", h("span", "c-label", c.label), i === 0 && !report ? h("span", "badge", "おすすめ") : null), c.note ? h("span", "c-note", c.note) : null);
+    b.type = "button"; b.setAttribute("aria-pressed", "false");
+    b.addEventListener("click", function () {
+      picked = c;
+      Array.prototype.forEach.call(btns.children, function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      reply.hidden = false; out.textContent = replyText(); copied.textContent = "";
+    });
+    btns.appendChild(b);
+  });
+  steps[4].t = report ? "返事" : steps[4].t;
+  steps[4].n = [h("p", "q", card.title),
+    card.why ? h("p", "why", rec ? "おすすめは「" + rec.label + "」です。" + card.why : "理由: " + card.why) : null,
+    card.weakness ? h("p", "weak", h("b", null, report ? "気をつけること: " : "このおすすめの弱いところ: "), card.weakness) : null, btns, reply];
+
+  var root = document.getElementById("card");
+  root.textContent = "";
+  var kinds = { ask: "判断のお願い", confirm: "確認のお願い", report: "報告" };
+  root.appendChild(h("div", "head", h("span", "tag", kinds[card.kind] || "判断のお願い"), card.context ? h("span", "ctx", card.context) : null));
+  root.appendChild(h("h1", null, card.title));
+  var chips = h("div", "chips"); chips.setAttribute("role", "group"); chips.setAttribute("aria-label", "ステップ");
+  var bodies = [], shown = [], cur = 0, all = false;
+  steps.forEach(function (s, k) {
+    if (s.skip) return;
+    var body = h("section", "step", h("p", "step-t", (k + 1) + " " + s.t), s.n);
+    bodies.push(body); shown.push(k);
+    var c = h("button", "chip", (k + 1) + " " + s.t); c.type = "button";
+    c.addEventListener("click", function () { go(shown.indexOf(k)); });
+    chips.appendChild(c);
+  });
+  var back = h("button", "btn", "戻る"), next = h("button", "btn primary", "次へ"), nav = h("div", "nav", back, next);
+  back.type = next.type = "button";
+  function go(i) {
+    cur = Math.max(0, Math.min(bodies.length - 1, i)); all = false; toggle.textContent = "すべてを一度に見る"; root.classList.remove("all-mode");
+    bodies.forEach(function (b, j) { b.hidden = j !== cur; });
+    Array.prototype.forEach.call(chips.children, function (c, j) { c.setAttribute("aria-current", j === cur ? "step" : "false"); });
+    back.style.visibility = cur === 0 ? "hidden" : "visible"; next.hidden = cur === bodies.length - 1; nav.hidden = false;
+  }
+  back.addEventListener("click", function () { go(cur - 1); });
+  next.addEventListener("click", function () { go(cur + 1); });
+  var toggle = h("button", "all", "すべてを一度に見る"); toggle.type = "button";
+  toggle.addEventListener("click", function () {
+    if (all) { go(cur); return; }
+    all = true; toggle.textContent = "一歩ずつに戻す"; root.classList.add("all-mode");
+    bodies.forEach(function (b) { b.hidden = false; }); nav.hidden = true;
+    Array.prototype.forEach.call(chips.children, function (c) { c.setAttribute("aria-current", "false"); });
+  });
+  root.appendChild(chips); root.appendChild(toggle);
+  bodies.forEach(function (b) { root.appendChild(b); });
+  root.appendChild(nav);
+  if (card.author) root.appendChild(h("p", "author", "書いた: " + card.author));
+  go(0);
+})();
+</script>
+</body>
+</html>
